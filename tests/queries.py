@@ -1,0 +1,75 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["datafusion==56.0.0", "numpy==2.3.3", "pyarrow==21.0.0"]
+# ///
+from __future__ import annotations
+
+import html
+import json
+import re
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import pyarrow as pa
+from datafusion import SessionContext
+
+SITE = Path(__file__).parent.parent / "site"
+ORBITS = (5.73, 9.9771, 12.5, 16.051208, 20, 27.8101, 37.423771, 45)
+# What the page works out for each orbit: its score, and the average light in each half hour.
+PAGE_ANSWERS = """
+import { allReadings, data } from "./js/data.js";
+import { scoreGuess, stack } from "./js/search.js";
+const total = new Float64Array(3000), seen = new Float64Array(3000);
+const answers = JSON.parse(process.argv[1]).map((orbit) => {
+  const slots = stack(orbit, allReadings, total, seen);
+  const averages = [];
+  for (let s = 0; s < slots; s++) if (seen[s]) averages.push([s, total[s] / seen[s]]);
+  return { orbit, averages, score: scoreGuess(orbit, allReadings, data.noise, total, seen).strength };
+});
+const { time, ppm } = allReadings;
+console.log(JSON.stringify({ time: [...time], ppm: [...ppm], noise: data.noise, answers }));
+"""
+
+
+def ask_page() -> dict:
+    command = ["node", "--input-type=module", "-e", PAGE_ANSWERS, json.dumps(ORBITS)]
+    reply = subprocess.run(command, cwd=SITE, capture_output=True, text=True, check=True)
+    return json.loads(reply.stdout)
+
+
+def shown_query(panel: str, **blanks: object) -> str:
+    """The query exactly as the page shows it, with the numbers the page fills in."""
+    page = (SITE / "index.html").read_text()
+    found = re.search(rf'<pre id="panel-{panel}"[^>]*>(.*?)</pre>', page, re.DOTALL)
+    assert found, f"the page has no query called {panel}"
+    query = found[1]
+    for name, value in blanks.items():
+        query, times = re.subn(rf'(<(\w+) id="sql-{name}">)(</\2>)', rf"\g<1>{value}\3", query)
+        assert times == 1, f"the {panel} query has no place for {name}"
+    return html.unescape(re.sub(r"<[^>]+>", "", query))
+
+
+def table(**columns: list[float]) -> list[list[pa.RecordBatch]]:
+    return [[pa.record_batch({name: np.array(values, "f8") for name, values in columns.items()})]]
+
+
+def main() -> None:
+    page = ask_page()
+    context = SessionContext()
+    context.register_record_batches("readings", table(time=page["time"], brightness=page["ppm"]))
+    context.register_record_batches("guesses", table(orbit=list(ORBITS)))
+    every = context.sql(shown_query("every", noise=page["noise"])).to_pydict()
+    scores = dict(zip(every["orbit"], every["score"]))
+    for answer in page["answers"]:
+        orbit = answer["orbit"]
+        one = context.sql(shown_query("one", orbit=f"{orbit:.6f}")).to_pydict()
+        half_hours, averages = np.array(answer["averages"]).T
+        np.testing.assert_array_equal(one["half_hour"], half_hours)
+        np.testing.assert_allclose(one["brightness"], averages, atol=1e-9)
+        np.testing.assert_allclose(scores[orbit], answer["score"], atol=1e-9)
+    print(f"DataFusion and the page agree on all {len(ORBITS)} orbits")
+
+
+if __name__ == "__main__":
+    main()

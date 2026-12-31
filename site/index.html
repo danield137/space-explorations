@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planet Finder</title>
+  <meta name="description" content="Find the planets of TOI-700 yourself, using real readings from NASA's TESS telescope.">
+  <meta name="theme-color" content="#060914">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Planet Finder">
+  <meta property="og:description" content="Four planets are hiding in a real star's light. Find them yourself, using NASA's own readings.">
+  <meta property="og:image" content="preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/exo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <script type="module" src="js/main.js" onerror="document.getElementById('loading').textContent = 'The page couldn\'t load. Please reload it, or try a newer browser.'"></script>
+</head>
+<body>
+<a class="skip-link" href="#find">Skip to the planet finder</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="9" fill="#ffb454"/><circle cx="16.5" cy="15" r="2.4" fill="#060914"/></svg>
+      <span>Planet Finder</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="#find">Find</a>
+      <a href="#planets">Planets</a>
+      <a href="#raw">Raw data</a>
+      <a href="#how">How it works</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero" id="top">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="wrap intro">
+    <h1>Four planets are hiding in this star's light</h1>
+    <div>
+      <p class="lead">When a planet passes in front of its star, the light dips by less than 0.3%. That tiny dip is how we know it's there. This is <span class="star-name">TOI-700</span>, a real star 101.5 light-years away, played back from NASA telescope readings.</p>
+      <div class="actions">
+        <a class="button main" href="#find">Find the planets</a>
+        <button class="button" id="skip">Next crossing</button>
+      </div>
+    </div>
+  </div>
+  <div class="wrap stage">
+    <canvas id="stage" role="img" aria-label="The four planets circling the star, seen from above, next to a close-up of the star, its light, and how far all the readings are spread by jitter"></canvas>
+    <p class="loading" id="loading">Loading NASA's readings&hellip;</p>
+  </div>
+  <noscript><p class="wrap soft">This page needs JavaScript to draw the star and its planets.</p></noscript>
+  <div class="wrap player">
+    <div class="track">
+      <button class="round" id="play" aria-label="Play"></button>
+      <canvas id="timeline" tabindex="0" aria-label="Real readings of the star's light over time. Use the left and right arrow keys to step through them."></canvas>
+    </div>
+    <div class="bar">
+      <time id="date" class="number"></time>
+      <label class="toggle"><input type="checkbox" id="slow" checked> Slow down for crossings</label>
+      <span class="soft">Every dot is a real reading. Click one to see its values, or drag to move through time.</span>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="find">
+  <div class="wrap">
+    <div class="head">
+      <h2>Now find them yourself</h2>
+      <p class="lead">Make up a planet and choose how long it takes to go around. Each time it would pass in front of the star, we check what the real light did.</p>
+    </div>
+    <div class="tool">
+      <div class="dials">
+        <div class="dial">
+          <label class="soft" for="orbit">My planet goes around every</label>
+          <strong class="number" id="orbit-text"></strong>
+          <div class="nudges" role="group" aria-label="Change the orbit slightly">
+            <button class="button small" data-nudge="-5">&minus;5 min</button>
+            <button class="button small" data-nudge="-1">&minus;1 min</button>
+            <button class="button small" data-nudge="1">+1 min</button>
+            <button class="button small" data-nudge="5">+5 min</button>
+          </div>
+        </div>
+        <button class="score" id="score" aria-haspopup="dialog">
+          <span class="top"><strong class="number" id="score-text"></strong><span class="why">How is this worked out?</span></span>
+          <span id="verdict" aria-live="polite"></span>
+        </button>
+      </div>
+      <div class="spectrum">
+        <canvas id="scores" role="img" aria-label="The score of each orbit length. Use the slider below to choose one."></canvas>
+        <input id="orbit" type="range" min="5" max="45" step="0.01" value="20">
+      </div>
+      <div class="run">
+        <button class="button main" id="scan"></button>
+        <button class="button main" id="again" hidden>Hide it and scan for the next one</button>
+        <button class="button" id="passes">Play it pass by pass</button>
+        <button class="button" id="reset" hidden>Start over</button>
+        <span class="soft" id="progress" aria-live="polite"></span>
+      </div>
+      <div class="evidence">
+        <div>
+          <h3>Your planet</h3>
+          <p>The orange circle. A longer orbit puts it farther out.</p>
+          <canvas id="guess-system" role="img" aria-label="Your made-up planet circling the star, with the planets found so far"></canvas>
+          <label class="toggle"><input type="checkbox" id="peek"> Show the real planets</label>
+        </div>
+        <div>
+          <h3>The real light on each pass</h3>
+          <p>One row per pass, 24 hours wide. Orange is dimmer. Click any cell for its reading.</p>
+          <canvas id="rows" tabindex="0" aria-label="One row of light for each time your planet passed in front. Use the arrow keys to move between readings."></canvas>
+          <h3>All passes averaged</h3>
+          <p id="average-note"></p>
+          <canvas id="average" tabindex="0" aria-label="The average light around your planet's passes. Use the left and right arrow keys to step through it."></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="planets">
+  <div class="wrap">
+    <div class="head">
+      <h2>The planets of TOI-700</h2>
+      <p class="lead" id="planets-note"></p>
+      <div class="actions"><button class="button" id="reveal">Show all four</button></div>
+    </div>
+    <div class="planets" id="planet-cards"></div>
+    <div class="warm">
+      <div>
+        <h3>How do we know how warm they are?</h3>
+        <p>We don't. Nobody has measured it. These are estimates, worked out from three things we can measure:</p>
+        <ul>
+          <li><b>How hot the star is.</b> About 3,200 &deg;C, which shows in the colours of its light. The Sun is about 5,500 &deg;C.</li>
+          <li><b>How big the star is.</b> 0.41 times as wide as the Sun. That comes from its brightness and its distance.</li>
+          <li><b>How far out the planet is.</b> That comes from how long one orbit takes, which is what the scan finds.</li>
+        </ul>
+        <p>This gives the temperature of a bare rock at that distance. It leaves out air, and air can change everything. Look at Earth and Venus, where we know the real answer.</p>
+      </div>
+      <div>
+        <canvas id="warmth" role="img" aria-label="Estimated temperatures. Planet b about 137 degrees, c about 77, e about 19, d about minus 9. The same estimate gives 5 for Earth, which is really 15, and 54 for Venus, which is really 464."></canvas>
+        <p class="key"><span><i class="ring"></i>estimate</span><span><i class="dot"></i>measured</span></p>
+        <label for="bounced">Light that bounces straight back into space: <strong class="number" id="bounced-text"></strong></label>
+        <input id="bounced" type="range" min="0" max="70" value="0">
+        <p class="soft">Nobody knows this for these planets. For Earth it's about 30%.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="raw">
+  <div class="wrap">
+    <div class="head">
+      <h2>The raw data</h2>
+      <p class="lead">NASA stores the readings in 37 files, one for each month or so that TESS watched this star. Here is one of them, exactly as it's stored. Every dot on this page is the average of about 15 rows like these.</p>
+    </div>
+    <div class="tool" id="raw-tool">
+      <div class="file">
+        <div><label class="soft" for="raw-file">File covering</label><select id="raw-file"></select></div>
+        <div>
+          <code id="raw-file-name"></code>
+          <p class="soft"><span id="raw-read" role="status"></span> <a id="raw-original" target="_blank" rel="noopener">Download it</a></p>
+        </div>
+      </div>
+      <div class="trouble" id="raw-trouble" role="alert" hidden>
+        <p>Couldn't read the file from NASA's archive. Check your connection, then try again.</p>
+        <button class="button" id="raw-again">Try again</button>
+      </div>
+      <div id="raw-parts" hidden>
+        <div class="parts" role="tablist" aria-label="The parts of the file, from first byte to last">
+          <button role="tab" id="tab-star" aria-controls="panel-star" aria-selected="false" tabindex="-1">About the star<small>text, <span id="size-star"></span></small></button>
+          <button role="tab" id="tab-columns" aria-controls="panel-columns" aria-selected="false" tabindex="-1">Column list<small>text, <span id="size-columns"></span></small></button>
+          <button role="tab" id="tab-rows" aria-controls="panel-rows" aria-selected="true"><span id="row-count"></span> rows<small>numbers, <span id="size-rows"></span>, <span id="rows-share"></span>% of the file</small></button>
+          <button role="tab" id="tab-pixels" aria-controls="panel-pixels" aria-selected="false" tabindex="-1">Camera pixels<small>text and numbers, <span id="size-pixels"></span></small></button>
+        </div>
+        <div class="scale" aria-hidden="true"><i id="scale-star"></i><i id="scale-columns"></i><i id="scale-rows" class="on"></i><i id="scale-pixels"></i></div>
+
+        <div class="part" id="panel-star" role="tabpanel" aria-labelledby="tab-star" hidden>
+          <p>The file opens with plain text, always 80 characters to a line. It says which star this is and when TESS watched it. It even has the star's temperature: TEFF, <span id="raw-heat"></span> kelvin. A newer measurement says 3,459, and that's the one this page uses.</p>
+          <pre id="star-text" tabindex="0"></pre>
+        </div>
+
+        <div class="part" id="panel-columns" role="tabpanel" aria-labelledby="tab-columns" hidden>
+          <p>Next comes more text, listing the table's <span id="column-count"></span> columns. Each one gets a name, a type and a unit, which is how a program knows how to read the rows that follow.</p>
+          <pre id="columns-text" tabindex="0"></pre>
+        </div>
+
+        <div id="panel-rows" role="tabpanel" aria-labelledby="tab-rows">
+          <div class="glance">
+            <div><h3 id="plot-title"></h3><p class="soft">Blue rows became dots, grey ones weren't used. Click to jump there.</p></div>
+            <div class="plot"><canvas id="raw-plot" role="img" aria-labelledby="plot-title"></canvas><i id="raw-place"></i></div>
+          </div>
+          <div class="rows" id="raw-rows" tabindex="0" role="group" aria-label="Rows of the file. Use the arrow keys to move from value to value.">
+            <table>
+              <colgroup id="raw-widths"></colgroup>
+              <thead><tr id="raw-head"></tr></thead>
+              <tbody aria-hidden="true"><tr><td id="raw-above" colspan="22"></td></tr></tbody>
+              <tbody id="raw-body"></tbody>
+              <tbody aria-hidden="true"><tr><td id="raw-below" colspan="22"></td></tr></tbody>
+            </table>
+          </div>
+          <div class="meaning">
+            <div><h3 id="value-name"></h3><strong id="value-text"></strong><p id="value-about"></p></div>
+            <div aria-live="polite">
+              <h3 id="outcome-title"></h3><strong id="outcome-text"></strong><p id="outcome-about"></p>
+              <button class="button small" id="outcome-dot">Show this dot</button>
+            </div>
+          </div>
+          <div class="bytes"><h3 id="bytes-title"></h3><div id="raw-bytes"></div></div>
+        </div>
+
+        <div class="part" id="panel-pixels" role="tabpanel" aria-labelledby="tab-pixels" hidden>
+          <p>The file ends with a small map of the <span id="pixel-size"></span> camera pixels around the star. Each number says how NASA used that pixel.</p>
+          <div class="pixels">
+            <div id="pixel-grid"></div>
+            <ul>
+              <li><i class="star"></i><span id="pixels-star"></span><span>added together to get the star's brightness</span></li>
+              <li><i class="sky"></i><span id="pixels-sky"></span><span>used to measure the glow of the sky</span></li>
+              <li><i class="other"></i><span id="pixels-other"></span><span>not used</span></li>
+            </ul>
+          </div>
+          <p>This is the text that comes before the map:</p>
+          <pre id="pixels-text" tabindex="0"></pre>
+        </div>
+      </div>
+    </div>
+    <p class="soft total">All 37 files together hold <span id="raw-total"></span> rows. <span id="raw-used"></span> of them were good enough to use, and those became the <span id="raw-dots"></span> dots on this page.</p>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <div class="how">
+      <div>
+        <h2>How it works</h2>
+        <ul>
+          <li><h3>Make up a planet</h3><p>We don't know where the planets are, so we guess: suppose one goes around every 16 days.</p></li>
+          <li><h3>Collect every pass</h3><p>That planet would cross the star at certain times. We gather the real light from around each one.</p></li>
+          <li><h3>Average them</h3><p>The jitter in the readings is random, so it cancels out. A real dip happens every time, so it stays.</p></li>
+          <li><h3>Try every orbit</h3><p>The guess must be right to within a minute or so. That's why it takes <span id="guess-count"></span> tries.</p></li>
+        </ul>
+      </div>
+      <div class="code" id="queries">
+        <div class="tabs">
+          <div role="tablist" aria-label="Queries">
+            <button role="tab" id="tab-one" aria-controls="panel-one" aria-selected="true">One orbit</button>
+            <button role="tab" id="tab-every" aria-controls="panel-every" aria-selected="false" tabindex="-1">Every orbit</button>
+          </div>
+          <button class="copy" id="copy">Copy</button>
+        </div>
+<pre id="panel-one" role="tabpanel" aria-labelledby="tab-one" tabindex="0"><i>-- the average light around each pass</i>
+SELECT floor(((time + 1e-9) % <b id="sql-orbit"></b>) * 48)
+         AS half_hour,
+       avg(brightness) AS brightness
+FROM readings
+GROUP BY half_hour
+ORDER BY half_hour
+
+<i>-- 1e-9 stops rounding from shifting a reading</i></pre>
+<pre id="panel-every" role="tabpanel" aria-labelledby="tab-every" tabindex="0" hidden>WITH stacked AS (   <i>-- the light for every orbit</i>
+  SELECT orbit,
+         floor(((time + 1e-9) % orbit) * 48)
+           AS half_hour,
+         sum(brightness) AS total,
+         count(*) AS n
+  FROM readings CROSS JOIN guesses
+  GROUP BY orbit, half_hour
+), dips AS (        <i>-- every 3-hour window</i>
+  SELECT orbit,
+         sum(total) OVER w AS total,
+         sum(n) OVER w AS n
+  FROM stacked
+  WINDOW w AS (
+    PARTITION BY orbit ORDER BY half_hour
+    RANGE BETWEEN CURRENT ROW AND 5 FOLLOWING)
+)
+SELECT orbit,
+       max(-total / sqrt(n) / <span id="sql-noise"></span>) AS score
+FROM dips
+GROUP BY orbit
+ORDER BY score DESC</pre>
+      </div>
+    </div>
+    <div class="sources">
+      <div><h3>The readings are real</h3><p>TESS measured this star every two minutes, on and off, from 2018 to 2025. We removed bad readings, flares and slow drifts, then averaged each half hour.</p></div>
+      <div><h3>The planets are real</h3><p>Their orbits and sizes come from the NASA Exoplanet Archive. The scan doesn't use them. They're only for the moving pictures and the labels.</p></div>
+      <div><h3>The pictures are drawn</h3><p>Nobody has photographed these planets. To TESS, the star is a single dot of light. Orbits are to scale, but in the view from above, the star and planets are drawn bigger.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">The maths runs in your browser, and the queries give the same results in DataFusion. Readings: NASA TESS, from the MAST archive. <a href="https://github.com/danield137/space-explorations">Source code</a>. Version <span id="version">local</span></div>
+</footer>
+
+<div class="card" id="card" role="dialog" aria-label="Details" hidden></div>
+</body>
+</html>
