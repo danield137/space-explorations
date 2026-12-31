@@ -30,6 +30,7 @@
       <a href="#raw">Raw data</a>
       <a href="#how">How it works</a>
     </nav>
+    <a class="score-so-far" href="#planets"><span class="tally" id="nav-tally" role="img"></span><span id="nav-count">0 of 4</span></a>
   </div>
 </header>
 
@@ -37,82 +38,66 @@
 <section class="hero" id="top">
   <canvas id="sky" aria-hidden="true"></canvas>
   <div class="wrap intro">
-    <h1>Four planets are hiding in this star's light</h1>
-    <div>
-      <p class="lead">When a planet passes in front of its star, the light dips by less than 0.3%. That tiny dip is how we know it's there. This is <span class="star-name">TOI-700</span>, a real star 101.5 light-years away, played back from NASA telescope readings.</p>
+    <h1 id="headline">Four planets are hiding in this star's light</h1>
+    <div class="mission">
+      <p id="mission-text" role="status"></p>
       <div class="actions">
-        <a class="button main" href="#find">Find the planets</a>
-        <button class="button" id="skip">Next crossing</button>
+        <button class="button main" id="again" hidden></button>
+        <label class="toggle"><input type="checkbox" id="hints"> Hints</label>
+        <button class="button" id="show-all">Show everything</button>
       </div>
     </div>
   </div>
-  <div class="wrap stage">
-    <canvas id="stage" role="img" aria-label="The four planets circling the star, seen from above, next to a close-up of the star, its light, and how far all the readings are spread by jitter"></canvas>
-    <p class="loading" id="loading">Loading NASA's readings&hellip;</p>
-  </div>
-  <noscript><p class="wrap soft">This page needs JavaScript to draw the star and its planets.</p></noscript>
-  <div class="wrap player">
-    <div class="track">
-      <button class="round" id="play" aria-label="Play"></button>
-      <canvas id="timeline" tabindex="0" aria-label="Real readings of the star's light over time. Use the left and right arrow keys to step through them."></canvas>
-    </div>
-    <div class="bar">
-      <time id="date" class="number"></time>
-      <label class="toggle"><input type="checkbox" id="slow" checked> Slow down for crossings</label>
-      <span class="soft">Every dot is a real reading. Click one to see its values, or drag to move through time.</span>
-    </div>
-  </div>
-</section>
-
-<section class="band alt" id="find">
   <div class="wrap">
-    <div class="head">
-      <h2>Now find them yourself</h2>
-      <p class="lead">Make up a planet and choose how long it takes to go around. Each time it would pass in front of the star, we check what the real light did.</p>
-    </div>
-    <div class="tool">
-      <div class="dials">
-        <div class="dial">
-          <label class="soft" for="orbit">My planet goes around every</label>
-          <strong class="number" id="orbit-text"></strong>
-          <div class="nudges" role="group" aria-label="Change the orbit slightly">
-            <button class="button small" data-nudge="-5">&minus;5 min</button>
-            <button class="button small" data-nudge="-1">&minus;1 min</button>
-            <button class="button small" data-nudge="1">+1 min</button>
-            <button class="button small" data-nudge="5">+5 min</button>
-          </div>
+    <p class="loading" id="loading">Loading NASA's readings&hellip;</p>
+    <noscript><p class="soft">This page needs JavaScript to draw the star and its planets.</p></noscript>
+    <div class="lab" id="find">
+      <div class="year">
+        <span>A year is</span>
+        <div class="dial number" role="group" aria-label="Change the year a little">
+          <div><button class="arrow up" data-days="1" aria-label="1 day longer"></button><b id="year-days">14</b><button class="arrow down" data-days="-1" aria-label="1 day shorter"></button></div>
+          <b>.</b>
+          <div><button class="arrow up" data-days="0.1" aria-label="0.1 days longer"></button><b id="year-tenths">0</b><button class="arrow down" data-days="-0.1" aria-label="0.1 days shorter"></button></div>
+          <div><button class="arrow up" data-days="0.01" aria-label="0.01 days longer"></button><b id="year-hundredths">0</b><button class="arrow down" data-days="-0.01" aria-label="0.01 days shorter"></button></div>
         </div>
-        <button class="score" id="score" aria-haspopup="dialog">
-          <span class="top"><strong class="number" id="score-text"></strong><span class="why">How is this worked out?</span></span>
-          <span id="verdict" aria-live="polite"></span>
-        </button>
-      </div>
-      <div class="spectrum">
-        <canvas id="scores" role="img" aria-label="The score of each orbit length. Use the slider below to choose one."></canvas>
-        <input id="orbit" type="range" min="5" max="45" step="0.01" value="20">
-      </div>
-      <div class="run">
-        <button class="button main" id="scan"></button>
-        <button class="button main" id="again" hidden>Hide it and scan for the next one</button>
-        <button class="button" id="passes">Play it pass by pass</button>
-        <button class="button" id="reset" hidden>Start over</button>
-        <span class="soft" id="progress" aria-live="polite"></span>
-      </div>
-      <div class="evidence">
-        <div>
-          <h3>Your planet</h3>
-          <p>The orange circle. A longer orbit puts it farther out.</p>
-          <canvas id="guess-system" role="img" aria-label="Your made-up planet circling the star, with the planets found so far"></canvas>
-          <label class="toggle"><input type="checkbox" id="peek"> Show the real planets</label>
+        <span>days long</span>
+        <div class="fader">
+          <canvas id="year-bars" aria-hidden="true"></canvas>
+          <input id="year" type="range" min="1" max="60" step="0.01" aria-label="How many days a year is" aria-orientation="vertical">
         </div>
-        <div>
-          <h3>The real light on each pass</h3>
-          <p>One row per pass, 24 hours wide. Orange is dimmer. Click any cell for its reading.</p>
-          <canvas id="rows" tabindex="0" aria-label="One row of light for each time your planet passed in front. Use the arrow keys to move between readings."></canvas>
-          <h3>All passes averaged</h3>
-          <p id="average-note"></p>
-          <canvas id="average" tabindex="0" aria-label="The average light around your planet's passes. Use the left and right arrow keys to step through it."></canvas>
+        <button class="button main" id="lock">Lock in</button>
+      </div>
+      <div class="view">
+        <h2>The star's light</h2>
+        <p>Each dot is half an hour. The lines show when your planet passes.</p>
+        <div class="chart"><canvas id="timeline" tabindex="0" aria-label="Real readings of the star's light over two months, and when your planet would pass in front. Use the left and right arrow keys to step through the readings."></canvas></div>
+        <div class="shift">
+          <canvas id="start-bars" aria-hidden="true"></canvas>
+          <input id="start" type="range" min="0" max="2928" step="1" aria-label="When your planet passes">
         </div>
+        <div class="foot moment">
+          <button class="arrow left" data-hours="-0.5" aria-label="Half an hour earlier"></button>
+          <span>It passes on <strong class="number" id="start-text"></strong></span>
+          <button class="arrow right" data-hours="0.5" aria-label="Half an hour later"></button>
+        </div>
+      </div>
+      <div class="view">
+        <h2>Every pass, stacked</h2>
+        <p>One row for each pass. Orange is dimmer. Fit the box to the dip.</p>
+        <div class="chart"><canvas id="rows" tabindex="0" aria-label="One row of light for each time your planet passed in front. Use the arrow keys to move between readings."></canvas></div>
+        <div class="chart low"><canvas id="average" tabindex="0" aria-label="The average light around your planet's passes. Use the left and right arrow keys to step through it."></canvas></div>
+        <div class="foot moment">
+          <button class="arrow left" data-wider="-1" aria-label="Cross the star 1 hour faster"></button>
+          <span>It crosses in <strong class="number" id="crossing-text"></strong></span>
+          <button class="arrow right" data-wider="1" aria-label="Cross the star 1 hour slower"></button>
+        </div>
+        <div class="foot"><strong class="number" id="score-text"></strong><button class="why" id="score" aria-haspopup="dialog">What's this?</button></div>
+      </div>
+      <div class="view">
+        <h2>Your planet</h2>
+        <p>Does something cross the star each time it passes in front?</p>
+        <div class="chart"><canvas id="stage" role="img" aria-label="Your planet circling the star, seen from above, and a close-up of the star each time your planet passes in front of it"></canvas></div>
+        <div class="foot"><label class="toggle"><input type="checkbox" id="shadow" checked> Show dimming as a shadow</label><button class="round" id="play"></button></div>
       </div>
     </div>
   </div>
@@ -133,12 +118,12 @@
         <ul>
           <li><b>How hot the star is.</b> About 3,200 &deg;C, which shows in the colours of its light. The Sun is about 5,500 &deg;C.</li>
           <li><b>How big the star is.</b> 0.41 times as wide as the Sun. That comes from its brightness and its distance.</li>
-          <li><b>How far out the planet is.</b> That comes from how long one orbit takes, which is what the scan finds.</li>
+          <li><b>How far out the planet is.</b> That comes from how long its year is, which is what you find here.</li>
         </ul>
         <p>This gives the temperature of a bare rock at that distance. It leaves out air, and air can change everything. Look at Earth and Venus, where we know the real answer.</p>
       </div>
       <div>
-        <canvas id="warmth" role="img" aria-label="Estimated temperatures. Planet b about 137 degrees, c about 77, e about 19, d about minus 9. The same estimate gives 5 for Earth, which is really 15, and 54 for Venus, which is really 464."></canvas>
+        <canvas id="warmth" role="img"></canvas>
         <p class="key"><span><i class="ring"></i>estimate</span><span><i class="dot"></i>measured</span></p>
         <label for="bounced">Light that bounces straight back into space: <strong class="number" id="bounced-text"></strong></label>
         <input id="bounced" type="range" min="0" max="70" value="0">
@@ -234,17 +219,17 @@
       <div>
         <h2>How it works</h2>
         <ul>
-          <li><h3>Make up a planet</h3><p>We don't know where the planets are, so we guess: suppose one goes around every 16 days.</p></li>
+          <li><h3>Make up a planet</h3><p>We don't know where the planets are, so we guess: suppose there's one with a year of 12 days, it passed on 6 March, and it takes 3 hours to cross the star.</p></li>
           <li><h3>Collect every pass</h3><p>That planet would cross the star at certain times. We gather the real light from around each one.</p></li>
-          <li><h3>Average them</h3><p>The jitter in the readings is random, so it cancels out. A real dip happens every time, so it stays.</p></li>
-          <li><h3>Try every orbit</h3><p>The guess must be right to within a minute or so. That's why it takes <span id="guess-count"></span> tries.</p></li>
+          <li><h3>Average them</h3><p>The jitter in the readings is random, so it cancels out. A real dip happens every time, so it stays. The score is highest when the box is as wide as the dip.</p></li>
+          <li><h3>Try every year</h3><p>The year must be right to within a minute or so. That makes <span id="guess-count"></span> of them to try between 1 and 60 days. With hints on, the computer does it for you.</p></li>
         </ul>
       </div>
       <div class="code" id="queries">
         <div class="tabs">
           <div role="tablist" aria-label="Queries">
-            <button role="tab" id="tab-one" aria-controls="panel-one" aria-selected="true">One orbit</button>
-            <button role="tab" id="tab-every" aria-controls="panel-every" aria-selected="false" tabindex="-1">Every orbit</button>
+            <button role="tab" id="tab-one" aria-controls="panel-one" aria-selected="true">One year</button>
+            <button role="tab" id="tab-every" aria-controls="panel-every" aria-selected="false" tabindex="-1">Every year</button>
           </div>
           <button class="copy" id="copy">Copy</button>
         </div>
@@ -265,14 +250,14 @@ ORDER BY half_hour
          count(*) AS n
   FROM readings CROSS JOIN guesses
   GROUP BY orbit, half_hour
-), dips AS (        <i>-- every 3-hour window</i>
+), dips AS (        <i>-- every <b id="sql-hours"></b>-hour window</i>
   SELECT orbit,
          sum(total) OVER w AS total,
          sum(n) OVER w AS n
   FROM stacked
   WINDOW w AS (
     PARTITION BY orbit ORDER BY half_hour
-    RANGE BETWEEN CURRENT ROW AND 5 FOLLOWING)
+    RANGE BETWEEN CURRENT ROW AND <b id="sql-more"></b> FOLLOWING)
 )
 SELECT orbit,
        max(-total / sqrt(n) / <span id="sql-noise"></span>) AS score
@@ -281,10 +266,18 @@ GROUP BY orbit
 ORDER BY score DESC</pre>
       </div>
     </div>
+    <div class="jitter">
+      <div>
+        <h3>Why do the dots jump around?</h3>
+        <p>TESS catches light as electrons, and counts them. Like raindrops on a roof they never arrive evenly, so every count is a little off. That's jitter, and the fainter a star looks, the more it has.</p>
+        <p>Here are all the dots, piled up by brightness. The curve is what NASA expects from chance alone, and the dots follow it. On the dark side, planets push some of them further out.</p>
+      </div>
+      <canvas id="pile" tabindex="0" aria-label="All the readings piled up by brightness, with the curve that jitter alone should give. Use the left and right arrow keys to step through the bars."></canvas>
+    </div>
     <div class="sources">
       <div><h3>The readings are real</h3><p>TESS measured this star every two minutes, on and off, from 2018 to 2025. We removed bad readings, flares and slow drifts, then averaged each half hour.</p></div>
-      <div><h3>The planets are real</h3><p>Their orbits and sizes come from the NASA Exoplanet Archive. The scan doesn't use them. They're only for the moving pictures and the labels.</p></div>
-      <div><h3>The pictures are drawn</h3><p>Nobody has photographed these planets. To TESS, the star is a single dot of light. Orbits are to scale, but in the view from above, the star and planets are drawn bigger.</p></div>
+      <div><h3>The planets are real</h3><p>Their orbits and sizes come from the NASA Exoplanet Archive. The hints don't use them. They're only for checking your guesses, and for the pictures and labels.</p></div>
+      <div><h3>The pictures are drawn</h3><p>Nobody has photographed these planets. To TESS, the star is a single dot of light. Orbits are to scale, but in the view from above, the star and planets are drawn bigger. The shadow in front of the star stands for missing light: the darker it is, the surer we are that something's there.</p></div>
     </div>
   </div>
 </section>

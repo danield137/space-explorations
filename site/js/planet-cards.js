@@ -1,29 +1,26 @@
-// One card for each planet, filled in once the scan finds it.
+// One card for each planet, filled in once you find it.
 import { $, factList, make } from "./dom.js";
 import { INK } from "./draw.js";
-import { state } from "./guess.js";
+import { allFound, findOf, hunt, showEverything } from "./hunt.js";
 import { PLANETS } from "./planets.js";
 import { warmth } from "./warmth.js";
+import { hoursText } from "./words.js";
 
 const EARTH = 16; // how big Earth is drawn
-let revealed = false;
-
-const findOf = (planet) => state.found.find((f) => f.planet === planet);
-export const allFound = () => PLANETS.every(findOf);
 
 export function showPlanetCards() {
   const outward = [...PLANETS].sort((a, b) => a.distance - b.distance);
   $("planet-cards").replaceChildren(
-    ...outward.map((planet) => (revealed || findOf(planet) ? knownCard(planet) : unknownCard())),
+    ...outward.map((planet) => (hunt.known.includes(planet) ? knownCard(planet) : unknownCard())),
   );
-  $("reveal").hidden = revealed || allFound();
+  $("reveal").hidden = hunt.showAll || allFound();
   $("planets-note").textContent = noteText();
 }
 
 function noteText() {
   if (allFound()) return "You found all four. Here they are, from the inside out.";
-  if (revealed) return "All four, from the inside out.";
-  return `${state.found.length || "None"} found so far. Each one you find above is filled in here, from the inside out.`;
+  if (hunt.showAll) return "All four, from the inside out.";
+  return `${hunt.finds.length || "None"} found so far. Each one you find is filled in here, from the inside out.`;
 }
 
 function unknownCard() {
@@ -33,12 +30,12 @@ function unknownCard() {
       <text x="100" y="64" text-anchor="middle" font-size="24" fill="currentColor">?</text>
     </svg>
     <h3>Not found yet</h3>
-    <p>Scan the orbits to find it.</p>`;
+    <p>It's somewhere in the light.</p>`;
   return card;
 }
 
 function knownCard(planet) {
-  const { name, letter, orbit, earths, year } = planet;
+  const { name, letter, orbit, hours, earths, year } = planet;
   const caption = `y="106" text-anchor="middle" font-size="12" fill="${INK.soft}"`;
   const card = make("article", "planet-card");
   card.innerHTML = `<svg viewBox="0 0 200 112" role="img" aria-label="${name} next to Earth, to scale">
@@ -49,6 +46,7 @@ function knownCard(planet) {
     </svg>`;
   const facts = factList([
     ["One orbit", `${orbit.toFixed(2)} days`],
+    ["Crossing", hoursText(hours)],
     ["Width", `${earths.toFixed(1)} \u00d7 Earth`],
     ["Temperature", `\u2248 ${warmth(planet)}`],
     ["Discovered", year],
@@ -59,9 +57,6 @@ function knownCard(planet) {
 }
 
 export function startPlanetCards() {
-  $("reveal").addEventListener("click", () => {
-    revealed = true;
-    showPlanetCards();
-  });
+  $("reveal").addEventListener("click", () => showEverything(true));
   showPlanetCards();
 }

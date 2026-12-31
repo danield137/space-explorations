@@ -1,5 +1,5 @@
 // What is already known about the star and its planets, and where the planets are at any moment.
-// The search never uses this. It's only for the moving pictures and the labels.
+// The search never uses this. It's only for checking your finds, and for the pictures and labels.
 import { data } from "./data.js";
 
 // From the NASA Exoplanet Archive. width: 1 = the Sun.
@@ -37,11 +37,14 @@ export function hoursFromPass(planet, t) {
   return (trips - Math.round(trips)) * planet.orbit * 24;
 }
 
+// The pass closest to a given time.
+export const passNear = (planet, t) => t - hoursFromPass(planet, t) / 24;
+
 export const isPassing = (planet, t) => Math.abs(hoursFromPass(planet, t)) < planet.hours / 2;
 
-// How much light the planets block at a given time, in parts per million.
-export function dimming(t) {
-  return PLANETS.reduce((sum, planet) => {
+// How much light these planets block at a given time, in parts per million.
+export function dimming(planets, t) {
+  return planets.reduce((sum, planet) => {
     const inside = planet.hours / 2 - Math.abs(hoursFromPass(planet, t));
     return inside <= 0 ? sum : sum + planet.dip * Math.min(1, inside / planet.ramp);
   }, 0);
@@ -58,7 +61,5 @@ export function passesBetween(planet, from, to) {
 
 export const nextPass = (planet, t) => passesBetween(planet, t, t + planet.orbit + 0.01)[0];
 
-export const nextCrossing = (t) =>
-  PLANETS.map((planet) => ({ planet, time: nextPass(planet, t) })).sort(
-    (a, b) => a.time - b.time,
-  )[0];
+// The planet that takes this long to go around, if there is one.
+export const planetAt = (orbit) => PLANETS.find((p) => Math.abs(orbit / p.orbit - 1) < 1e-3);

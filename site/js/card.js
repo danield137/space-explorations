@@ -11,9 +11,6 @@ const charts = {};
 export const picked = { chart: null, point: null, kept: false };
 export const pointIn = (id) => (picked.chart === id ? picked.point : null);
 
-// A clicked reading lights up in both the close-up and the timeline.
-export const chosenReading = () => pointIn("stage")?.reading ?? pointIn("timeline")?.reading;
-
 export function addChart(id, chart) {
   charts[id] = chart;
 }

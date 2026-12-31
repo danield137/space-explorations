@@ -1,107 +1,132 @@
 // The jitter we should expect, next to the jitter we got. TESS counts electrons, and counts vary by chance.
 // NASA stores the expected error of every raw row, so we know how far off each dot should typically be.
-import { allReadings, middleOf } from "./data.js";
-import { INK } from "./draw.js";
-import { PLANETS, hoursFromPass } from "./planets.js";
-import { signed, whole } from "./words.js";
+import { makeClickable, pointIn } from "./card.js";
+import { allReadings } from "./data.js";
+import { $ } from "./dom.js";
+import { INK, label, prepare } from "./draw.js";
+import { levelText, signed, whole } from "./words.js";
 
 export const BAR = 100; // how much brightness each bar of the pile covers, in parts per million
 
-// The dots with nothing in front of the star, so only jitter moves them.
-export const quiet = [...allReadings.time.keys()].filter((i) =>
-  PLANETS.every((p) => Math.abs(hoursFromPass(p, middleOf(i))) > p.hours / 2 + 0.5),
-);
-
-const farOff = Float64Array.from(quiet, (i) => Math.abs(allReadings.ppm[i])).sort();
-export const barOf = (i) => Math.floor(allReadings.ppm[i] / BAR) * BAR;
+const dots = [...allReadings.time.keys()];
+// Planets can only make the star darker, so on the bright side jitter is all there is.
+const brightSide = allReadings.ppm.filter((ppm) => ppm > 0).sort();
+const barOf = (i) => Math.floor(allReadings.ppm[i] / BAR) * BAR;
 export const pile = countBy(barOf);
 const tallest = Math.max(...pile.values());
 const expectedSizes = countBy((i) => Math.round(allReadings.expected[i] / 10) * 10);
 
 function countBy(key) {
   const counts = new Map();
-  for (const i of quiet) counts.set(key(i), (counts.get(key(i)) ?? 0) + 1);
+  for (const i of dots) counts.set(key(i), (counts.get(key(i)) ?? 0) + 1);
   return counts;
 }
 
-// How many of the quiet dots should land in a bar around this brightness.
+// How many dots should land in a bar around this brightness, if jitter is all there is.
 // That's a bell curve for each size of jitter, all added up.
 export function expectedAt(ppm) {
-  let dots = 0;
+  let expected = 0;
   for (const [size, count] of expectedSizes) {
     const share = Math.exp(-((ppm / size) ** 2) / 2) / size / Math.sqrt(2 * Math.PI);
-    dots += count * BAR * share;
+    expected += count * BAR * share;
   }
-  return dots;
+  return expected;
 }
 
-// How often a dot lands at least this far off with nothing in front of the star, counted from the real dots.
+// How often jitter alone puts a dot at least this far off, counted from the real dots on the bright side.
 export function howOften(off) {
-  const first = farOff.findIndex((far) => far >= Math.abs(off));
-  if (first < 0) return "none of the dots";
-  const dots = farOff.length - first;
-  return dots * 2 > farOff.length
-    ? "most dots"
-    : `1 in ${whole(Math.round(farOff.length / dots))} dots`;
+  const first = brightSide.findIndex((ppm) => ppm >= Math.abs(off));
+  if (first < 0) return `none of the ${whole(dots.length)} dots`;
+  const rarity = dots.length / 2 / (brightSide.length - first);
+  return rarity < 2 ? "most dots" : `1 in ${whole(Math.round(rarity))} dots`;
 }
 
 // Fades the way the odds do: bright where a dot should land, gone where it almost never does.
-// "shape" draws the outline that reaches a given number of times the expected jitter.
-const LAYERS = 30;
-const REACHES = Array.from({ length: LAYERS }, (_, k) =>
-  Math.sqrt(-2 * Math.log((k + 0.5) / LAYERS)),
-);
-
-export function drawGlow(ctx, ink, shape) {
-  ctx.fillStyle = ink;
-  ctx.globalAlpha = 0.018;
-  for (const reach of REACHES) {
-    ctx.beginPath();
-    shape(reach);
-    ctx.fill();
+export function drawBand(ctx, ink, { left, right, y }, jitter) {
+  const top = y(3 * jitter);
+  const bottom = y(-3 * jitter);
+  const fade = ctx.createLinearGradient(0, top, 0, bottom);
+  for (let away = -3; away <= 3; away += 0.5) {
+    const strength = Math.round(110 * Math.exp(-(away ** 2) / 2)).toString(16);
+    fade.addColorStop((away + 3) / 6, ink + strength.padStart(2, "0"));
   }
-  ctx.globalAlpha = 1;
+  ctx.fillStyle = fade;
+  ctx.fillRect(left, top, right - left, bottom - top);
 }
 
-// The real dots piled up sideways by brightness, and the curve they should follow.
-// Returns where each bar is, so it can be clicked.
-export function drawPile(ctx, { left, right }, { y, low, high }, { ink, middle, lit }) {
-  const length = (dots) => (dots / tallest) * (right - left) * 0.9;
-  const bars = [...pile]
-    .map(([bar, dots]) => ({ bar, end: left + length(dots), top: y(bar + BAR), bottom: y(bar) }))
-    .filter(({ top, bottom }) => bottom - top >= 0.5); // the rest are off the scale
+// ---------- the pile ----------
+// All the real dots, piled up by brightness, and the curve they should follow.
+const DARKEST = -3000;
+const BRIGHTEST = 1800;
+
+function pileScale() {
+  const { clientWidth: width, clientHeight: height } = $("pile");
+  const bottom = height - 24;
+  return {
+    ...{ width, height, bottom },
+    x: (ppm) => 8 + ((ppm - DARKEST) / (BRIGHTEST - DARKEST)) * (width - 16),
+    y: (dots) => bottom - (dots / tallest) * (bottom - 12),
+    ppm: (x) => DARKEST + ((x - 8) / (width - 16)) * (BRIGHTEST - DARKEST),
+  };
+}
+
+export function drawPile() {
+  const { ctx } = prepare("pile");
+  const { bottom, height, x, y } = pileScale();
+  const lit = pointIn("pile")?.bar;
   ctx.fillStyle = INK.reading;
-  for (const { bar, end, top, bottom } of bars) {
-    ctx.globalAlpha = bar === lit ? 1 : 0.42;
-    ctx.fillRect(left, top + 0.5, Math.max(1, end - left), Math.max(1, bottom - top - 1));
+  for (const [bar, dots] of pile) {
+    if (bar < DARKEST || bar >= BRIGHTEST) continue;
+    const top = Math.min(bottom - 1, y(dots)); // even a single dot stays visible
+    ctx.globalAlpha = bar === lit ? 1 : 0.5;
+    ctx.fillRect(x(bar) + 0.5, top, x(bar + BAR) - x(bar) - 1, bottom - top);
   }
   ctx.globalAlpha = 1;
-  ctx.strokeStyle = ink;
+  ctx.strokeStyle = INK.text;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  for (let ppm = high; ppm >= low; ppm -= 20) {
-    ctx.lineTo(left + length(expectedAt(ppm - middle)), y(ppm));
-  }
+  for (let ppm = DARKEST; ppm <= BRIGHTEST; ppm += 20) ctx.lineTo(x(ppm), y(expectedAt(ppm)));
   ctx.stroke();
-  return bars.map((b) => ({
-    pile: b.bar,
-    left,
-    top: b.top,
-    bottom: b.bottom,
-    x: b.end,
-    y: (b.top + b.bottom) / 2,
-  }));
+  for (const ppm of [-2000, -1000, 0, 1000]) {
+    label(ctx, levelText(ppm), x(ppm), height - 10, { size: 12 });
+  }
 }
 
-export function describePile(bar) {
+export function startJitter() {
+  makeClickable("pile", {
+    find(x) {
+      const bar = Math.floor(pileScale().ppm(x) / BAR) * BAR;
+      return pile.has(bar) ? { bar } : null;
+    },
+    where({ bar }) {
+      const { x, y } = pileScale();
+      return { x: x(bar + BAR / 2), y: y(pile.get(bar)), above: true };
+    },
+    describe: ({ bar }) => describePile(bar),
+    step(point, key) {
+      const forward = key === "ArrowRight" || key === "ArrowUp";
+      const bar = (point?.bar ?? 0) + (forward ? BAR : -BAR);
+      return pile.has(bar) ? { bar } : point;
+    },
+    draw: drawPile,
+  });
+  drawPile();
+}
+
+function describePile(bar) {
   const edge = (ppm) => (ppm ? signed(ppm) : "normal");
+  const landed = pile.get(bar);
+  const expected = expectedAt(bar + BAR / 2);
+  const tooDark = bar < -1000 && landed > 2 * expected + 2;
   return {
-    title: "Dots with nothing in front of the star",
-    value: `${whole(pile.get(bar))} landed here`,
+    title: "All the dots, piled up by brightness",
+    value: `${whole(landed)} landed here`,
     rows: [
       ["Brightness", `${edge(bar)} to ${edge(bar + BAR)}`],
-      ["Expected", `about ${whole(Math.round(expectedAt(bar + BAR / 2)))}`],
+      ["Expected from jitter", `about ${whole(Math.round(expected))}`],
     ],
-    note: `The bars are ${whole(quiet.length)} real dots, piled up by brightness. The curve is where they should land, going by the error NASA stores with every raw row.`,
+    note: tooDark
+      ? "That's more than jitter can explain, so something else must have darkened the star."
+      : `The curve is where all ${whole(dots.length)} dots should land if jitter is all there is, going by the error NASA stores with every raw row.`,
   };
 }

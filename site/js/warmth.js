@@ -2,7 +2,8 @@
 // it takes in the star's light and gives off the same amount of heat.
 import { $ } from "./dom.js";
 import { INK, dot, label, line, prepare, ring } from "./draw.js";
-import { PLANETS, STAR } from "./planets.js";
+import { hunt } from "./hunt.js";
+import { STAR } from "./planets.js";
 import { degrees } from "./words.js";
 
 const SUN = { kelvin: 5772, width: 1 };
@@ -29,7 +30,10 @@ export function drawWarmth() {
   const x = (celsius) => LEFT + ((celsius - COLDEST) / (HOTTEST - COLDEST)) * (width - LEFT - 14);
   drawThermometer(ctx, x, width, height);
   label(ctx, STAR.name, 0, ROWS[0], { align: "left", ink: INK.text, size: 14 });
-  for (const { letter, distance } of PLANETS) {
+  if (!hunt.known.length) {
+    label(ctx, "none found yet", x(COLDEST) + 6, ROWS[0], { align: "left", size: 14 });
+  }
+  for (const { letter, distance } of hunt.known) {
     const at = x(bareRock(STAR, distance, bounced));
     ring(ctx, at, ROWS[0], 7, INK[letter], 3);
     label(ctx, letter, at, ROWS[0] + 19, { ink: INK[letter], size: 14, weight: 700 });
@@ -38,6 +42,12 @@ export function drawWarmth() {
     drawHomePlanet(ctx, planet, x, ROWS[i + 1], bareRock(SUN, planet.distance, bounced));
   });
   $("bounced-text").textContent = `${$("bounced").value}%`;
+  $("warmth").setAttribute("aria-label", inOneSentence());
+}
+
+function inOneSentence() {
+  const estimates = hunt.known.map((planet) => `Planet ${planet.letter} about ${warmth(planet)}.`);
+  return `Estimated temperatures. ${estimates.join(" ")} The same estimate gives 5 degrees for Earth, which is really 15, and 54 for Venus, which is really 464.`;
 }
 
 function drawThermometer(ctx, x, width, height) {

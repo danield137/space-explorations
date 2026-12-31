@@ -16,19 +16,18 @@ from datafusion import SessionContext
 
 SITE = Path(__file__).parent.parent / "site"
 ORBITS = (5.73, 9.9771, 12.5, 16.051208, 20, 27.8101, 37.423771, 45)
-# What the page works out for each orbit: its score, and the average light in each half hour.
+# What the page works out for each orbit: the average light in each half hour, and its score for each crossing time.
 PAGE_ANSWERS = """
 import { allReadings, data } from "./js/data.js";
-import { scoreGuess, stack } from "./js/search.js";
-const total = new Float64Array(3000), seen = new Float64Array(3000);
+import { CROSSINGS, scoreGuess, stack } from "./js/search.js";
 const answers = JSON.parse(process.argv[1]).map((orbit) => {
-  const slots = stack(orbit, allReadings, total, seen);
+  const { slots, total, seen } = stack(orbit, allReadings);
   const averages = [];
   for (let s = 0; s < slots; s++) if (seen[s]) averages.push([s, total[s] / seen[s]]);
-  return { orbit, averages, score: scoreGuess(orbit, allReadings, data.noise, total, seen).strength };
+  return { orbit, averages, scores: scoreGuess(orbit, allReadings, data.noise) };
 });
-const { time, ppm } = allReadings;
-console.log(JSON.stringify({ time: [...time], ppm: [...ppm], noise: data.noise, answers }));
+const readings = { time: [...allReadings.time], ppm: [...allReadings.ppm] };
+console.log(JSON.stringify({ ...readings, noise: data.noise, crossings: CROSSINGS, answers }));
 """
 
 
@@ -59,16 +58,18 @@ def main() -> None:
     context = SessionContext()
     context.register_record_batches("readings", table(time=page["time"], brightness=page["ppm"]))
     context.register_record_batches("guesses", table(orbit=list(ORBITS)))
-    every = context.sql(shown_query("every", noise=page["noise"])).to_pydict()
-    scores = dict(zip(every["orbit"], every["score"]))
     for answer in page["answers"]:
-        orbit = answer["orbit"]
-        one = context.sql(shown_query("one", orbit=f"{orbit:.6f}")).to_pydict()
+        one = context.sql(shown_query("one", orbit=f"{answer['orbit']:.6f}")).to_pydict()
         half_hours, averages = np.array(answer["averages"]).T
         np.testing.assert_array_equal(one["half_hour"], half_hours)
         np.testing.assert_allclose(one["brightness"], averages, atol=1e-9)
-        np.testing.assert_allclose(scores[orbit], answer["score"], atol=1e-9)
-    print(f"DataFusion and the page agree on all {len(ORBITS)} orbits")
+    for box, hours in enumerate(page["crossings"]):
+        blanks = {"noise": page["noise"], "hours": hours, "more": 2 * hours - 1}
+        every = context.sql(shown_query("every", **blanks)).to_pydict()
+        scores = dict(zip(every["orbit"], every["score"]))
+        for answer in page["answers"]:
+            np.testing.assert_allclose(scores[answer["orbit"]], answer["scores"][box], atol=1e-9)
+    print(f"DataFusion and the page agree on all {len(ORBITS)} orbits, for every crossing time")
 
 
 if __name__ == "__main__":

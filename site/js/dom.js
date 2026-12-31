@@ -14,6 +14,29 @@ export function factList(facts) {
   return list;
 }
 
+// Runs once when you press a button, and keeps going while you hold it down.
+export function onHold(button, run) {
+  let timer;
+  let pressed = false; // pressing already runs it once, so the click that follows shouldn't
+  const again = (wait) => {
+    run();
+    timer = setTimeout(() => again(70), wait);
+  };
+  button.addEventListener("pointerdown", (e) => {
+    if (e.button) return;
+    pressed = true;
+    again(350);
+  });
+  for (const end of ["pointerup", "pointerleave", "pointercancel"]) {
+    button.addEventListener(end, () => clearTimeout(timer));
+  }
+  button.addEventListener("click", (e) => {
+    const byKeyboard = e.detail === 0;
+    if (byKeyboard || !pressed) run();
+    pressed = false;
+  });
+}
+
 // A tab called "x" is the button #tab-x, and it opens #panel-x. Arrow keys move between tabs.
 export function makeTabs(names, onShow = () => {}) {
   function show(chosen) {

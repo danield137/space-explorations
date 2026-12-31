@@ -1,88 +1,61 @@
-// The moment being shown, in days since the first reading. Time slows down when a planet crosses the star.
-import { closeCard } from "./card.js";
-import { $ } from "./dom.js";
+// Sends your planet around the star, again and again. Each time it passes in front, you see the real light of the next
+// pass on the timeline. After those, you see all the passes on top of each other.
+import { pointIn } from "./card.js";
 import { clamp } from "./draw.js";
-import { PLANETS, hoursFromPass, nextCrossing } from "./planets.js";
+import { state } from "./guess.js";
 
-const FAST = 1.6; // days per second
-const SLOW = 1.4 / 24;
-const MARGIN = 1.5; // hours of slow motion before and after a crossing
-const HOME = { from: 209.9, to: 255.95 }; // six weeks of nearly unbroken readings in early 2019
+const TRIP = 2.2; // seconds for a trip around the star
+const SLOW = 3; // hours per second while your planet passes in front
+const NEAR = 4; // hours before and after, to watch in slow motion
+const EASE = 10; // hours it takes to slow down
+const PAUSE_MS = 700; // to see what you just did, before your planet moves on
 
 export const calmMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// "view" is the stretch of time on the timeline. "stale" means the pictures need drawing again.
-export const clock = { t: 222.75, playing: !calmMotion, stale: true, view: HOME };
+// "turn" counts the trips: at 0 your planet is at the first pass, at 1 it's at the next one, and so on.
+// "stale" means the pictures need drawing again.
+export const clock = { turn: 0, playing: !calmMotion, held: false, stale: true };
+
+const lastTurn = () => state.passes.length; // the one that shows all passes together
+const inTurns = (hours) => hours / 24 / state.year;
+
+// What to show right now. "pass" is undefined when it's all of them together.
+export function showing() {
+  const turn = Math.round(clock.turn);
+  return {
+    pass: state.passes[turn],
+    hours: (clock.turn - turn) * state.year * 24, // before or after the middle of the pass
+    day: state.passes[0] + clock.turn * state.year,
+    toEdge: Math.min(clock.turn + 0.5, lastTurn() + 0.5 - clock.turn), // trips until time jumps back
+  };
+}
 
 export function moveClock(seconds) {
-  const hoursAway = PLANETS.map((p) => Math.abs(hoursFromPass(p, clock.t)) - p.hours / 2);
-  const calm = clamp((Math.min(...hoursAway) - MARGIN) / 8, 0, 1);
-  const slowest = $("slow").checked ? SLOW : FAST;
-  clock.t += seconds * (slowest + (FAST - slowest) * calm);
-  if (clock.t > clock.view.to) rewind();
+  if (clock.held || pointIn("stage")) return; // time waits while you change something, or look at a planet
+  const calm = clamp((Math.abs(showing().hours) - NEAR) / EASE, 0, 1) ** 2;
+  clock.turn += seconds * (inTurns(SLOW) + calm / TRIP);
+  if (clock.turn > lastTurn() + 0.5) clock.turn -= lastTurn() + 1;
 }
 
-function rewind() {
-  clock.view = HOME;
-  clock.t = HOME.from;
+// While you change something, your planet waits in front of the star, with all its passes on top of each other.
+let release;
+export function holdClock() {
+  clearTimeout(release);
+  Object.assign(clock, { held: true, turn: lastTurn(), stale: true });
 }
 
-const ICONS = { Pause: "M7 5h4v14H7zM13 5h4v14h-4z", Play: "M8 5l12 7-12 7z" };
-
-export function setPlaying(playing) {
-  const action = playing ? "Pause" : "Play";
-  clock.playing = playing;
-  clock.stale = true;
-  $("play").setAttribute("aria-label", action);
-  $("play").innerHTML =
-    `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="${ICONS[action]}"/>
-  </svg>`;
+export function releaseClock() {
+  clearTimeout(release);
+  release = setTimeout(() => moveOn(lastTurn()), PAUSE_MS);
 }
 
-export function pause() {
-  if (clock.playing) setPlaying(false);
+export function restartClock() {
+  clearTimeout(release);
+  moveOn(0);
 }
 
-// Move to any moment, shifting the timeline if that moment is outside it.
-export function goTo(day) {
-  const inside = ({ from, to }) => day >= from && day <= to;
-  if (!inside(clock.view)) clock.view = inside(HOME) ? HOME : { from: day - 23, to: day + 23 };
-  clock.t = day;
-  clock.stale = true;
-  pause();
-}
-
-// The crossing happening at a given time, if there is one.
-export function crossingAt(t) {
-  const near = PLANETS.map((planet) => ({ planet, hours: hoursFromPass(planet, t) }))
-    .filter(({ planet, hours }) => Math.abs(hours) < planet.hours / 2 + MARGIN)
-    .sort((a, b) => Math.abs(a.hours) - Math.abs(b.hours))[0];
-  return near && { planet: near.planet, time: t - near.hours / 24 };
-}
-
-// Always move on: skip past the crossing we are in now, and the one we last jumped to.
-let lastSkip = -Infinity;
-function skipToCrossing() {
-  closeCard();
-  const current = crossingAt(clock.t)?.time ?? -Infinity;
-  const justSkipped = Math.abs(clock.t - lastSkip) < 0.2 ? lastSkip : -Infinity;
-  const { planet, time } = nextCrossing(Math.max(clock.t, current + 0.01, justSkipped + 0.01));
-  if (time > clock.view.to) {
-    lastSkip = -Infinity;
-    rewind();
-  } else {
-    lastSkip = time;
-    clock.t = time - (planet.hours / 2 + MARGIN) / 24;
-  }
-  setPlaying(true);
-}
-
-export function startClock() {
-  $("play").addEventListener("click", () => {
-    closeCard();
-    setPlaying(!clock.playing);
-  });
-  $("skip").addEventListener("click", skipToCrossing);
-  setPlaying(clock.playing);
+// Start just before a pass, so you can watch all of it.
+function moveOn(turn) {
+  const before = clock.playing ? inTurns(NEAR) : 0;
+  Object.assign(clock, { held: false, turn: turn - before, stale: true });
 }

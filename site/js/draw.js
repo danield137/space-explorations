@@ -7,13 +7,17 @@ export const INK = {
   grid: "rgba(170,190,220,.2)",
   orbit: "rgba(190,205,235,.28)",
   cell: "#1d2a45",
+  panel: "#111a30",
   reading: "#8ecbff",
   dip: "#ff9d3c",
+  guess: "#ff9d3c",
+  handle: "#ffb454",
   good: "#4ade80",
   b: "#5cc8ff",
   c: "#ff7ab8",
   d: "#45dfa4",
   e: "#b79cff",
+  "?": "#ffe27a",
 };
 
 export const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
@@ -38,9 +42,17 @@ export function prepare(id) {
   return { ctx, width, height };
 }
 
+// With "halo", the text stays readable on top of lines.
 export function label(ctx, text, x, y, options = {}) {
-  const { align = "center", ink = INK.soft, size = 13, weight = 500 } = options;
+  const { align = "center", ink = INK.soft, size = 13, weight = 500, halo = false } = options;
   ctx.font = `${weight} ${size}px system-ui, sans-serif`;
+  if (halo) {
+    ctx.strokeStyle = INK.panel;
+    ctx.lineWidth = 5;
+    ctx.lineJoin = "round";
+    ctx.textAlign = align;
+    ctx.strokeText(text, x, y);
+  }
   ctx.fillStyle = ink;
   ctx.textAlign = align;
   ctx.fillText(text, x, y);

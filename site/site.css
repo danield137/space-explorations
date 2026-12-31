@@ -45,7 +45,7 @@ h3,
   letter-spacing: -0.01em;
 }
 h1 {
-  font-size: clamp(34px, 5.2vw, 60px);
+  font-size: clamp(27px, 3.4vw, 42px);
   line-height: 1.04;
   font-weight: 700;
   margin: 0;
@@ -75,7 +75,7 @@ canvas {
   width: 100%;
 }
 .wrap {
-  width: min(1180px, 100% - 40px);
+  width: min(1280px, 100% - 40px);
   margin-inline: auto;
 }
 .soft {
@@ -215,8 +215,7 @@ canvas {
 }
 .brand,
 .nav nav a,
-.score strong,
-.star-name {
+.moment strong {
   white-space: nowrap;
 }
 @media (max-width: 560px) {
@@ -232,20 +231,71 @@ canvas {
   }
 }
 @media (max-width: 480px) {
-  .nudges .button {
-    padding: 8px 10px;
-    font-size: 14px;
+  .actions .button {
+    padding: 0 14px;
   }
 }
 
-/* ---------- Opening scene ---------- */
+.score-so-far {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--ink);
+  font:
+    700 15px "Exo",
+    system-ui,
+    sans-serif;
+  text-decoration: none;
+}
+@media (min-width: 720px) {
+  .score-so-far {
+    display: flex;
+  }
+}
+
+.tally {
+  display: flex;
+  gap: 7px;
+}
+.tally i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px dashed rgba(169, 184, 207, 0.5);
+  border-radius: 50%;
+  color: var(--soft);
+  font:
+    700 17px "Exo",
+    system-ui,
+    sans-serif;
+}
+.tally .found {
+  border: 0;
+  color: #060914;
+  animation: pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.nav .tally {
+  gap: 4px;
+}
+.nav .tally i {
+  width: 24px;
+  height: 24px;
+  border-width: 1.5px;
+  font-size: 13px;
+}
+@keyframes pop {
+  from {
+    transform: scale(0.2);
+  }
+}
+
+/* ---------- The first screen: the message, the slider and the three views ---------- */
 .hero {
   position: relative;
-  min-height: calc(100svh - var(--nav));
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  overflow: hidden;
-  background: radial-gradient(900px 600px at 30% 55%, #16203f 0, transparent 70%), var(--bg);
+  padding-bottom: 14px;
+  background: radial-gradient(900px 600px at 30% 30%, #16203f 0, transparent 70%), var(--bg);
 }
 #sky {
   position: absolute;
@@ -255,23 +305,6 @@ canvas {
 .hero > .wrap {
   position: relative;
 }
-.intro {
-  display: grid;
-  gap: 18px 40px;
-  padding-top: 34px;
-}
-.intro .actions {
-  margin-top: 18px;
-}
-.stage {
-  position: relative;
-  min-height: 720px;
-}
-.stage canvas {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-}
 .loading {
   position: absolute;
   inset: 0;
@@ -279,54 +312,302 @@ canvas {
   place-items: center;
   color: var(--soft);
 }
-.player {
-  padding-bottom: 20px;
+.intro {
+  padding: 16px 0 12px;
 }
-.player .track {
-  display: grid;
-  grid-template-columns: 52px 1fr;
-  gap: 10px;
-  align-items: center;
-}
-#timeline {
-  height: 128px;
-  cursor: pointer;
-  touch-action: pan-y;
-}
-.round {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  border: 0;
-  background: var(--amber);
-  color: #1a1002;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-.round:hover {
-  background: #ffc678;
-}
-.player .bar {
+.mission {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 18px;
-  margin: 6px 0 0 62px;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-top: 8px;
 }
-.player time {
+.mission p {
+  flex: 1 1 300px;
+  min-height: 2.9em; /* two lines, so nothing moves when the text changes */
+  display: grid;
+  align-content: center;
+  color: var(--soft);
+  font-size: 16.5px;
+  line-height: 1.45;
+}
+.mission strong {
+  color: var(--ink);
+}
+.lab {
+  display: grid;
+  background: rgba(17, 26, 48, 0.86);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.lab > * {
+  min-width: 0;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+
+/* The slider stands upright, so moving it up makes the year longer. */
+.year {
+  text-align: center;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.3;
+}
+.dial {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 30px;
+  line-height: 1;
+  color: var(--ink);
+}
+.dial > div {
+  display: grid;
+  justify-items: center;
+}
+.dial b {
+  font-weight: 700;
+}
+.dial div b {
+  min-width: 26px;
+  padding: 5px 3px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.dial > div + div {
+  margin-left: 3px;
+}
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--soft);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+.arrow:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--ink);
+}
+.arrow::before {
+  content: "";
+  width: 13px;
+  height: 8px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.arrow.down::before {
+  rotate: 180deg;
+}
+.arrow.left::before {
+  rotate: -90deg;
+}
+.arrow.right::before {
+  rotate: 90deg;
+}
+.fader {
+  position: relative;
+  flex: 1;
+  margin: 8px 0;
+}
+#year-bars {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  cursor: pointer;
+}
+#year {
+  position: absolute;
+  left: 8px;
+  top: 0;
+  width: 44px;
+  height: 100%;
+  margin: 0;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  touch-action: none;
+}
+.year .button {
+  width: 100%;
+  padding: 8px 4px;
+}
+.year .button:disabled {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--line);
+  color: var(--soft);
+  cursor: default;
+}
+
+/* The slider below the timeline lines up with it, so its handle sits right below one of the passes. */
+.shift {
+  flex: none;
+}
+#start-bars {
+  height: 30px;
+  cursor: pointer;
+}
+#start {
+  width: calc(100% - 38px);
+  height: 30px;
+  margin: -4px -5px 0 43px;
+  touch-action: none;
+}
+.moment {
+  text-align: center;
+  color: var(--soft);
+}
+.moment strong {
+  display: block;
+  color: var(--ink);
   font-size: 17px;
-  font-weight: 650;
-  min-width: 15ch;
 }
-@media (min-width: 680px) {
-  .intro {
-    grid-template-columns: 1.1fr 1fr;
-    align-items: end;
+.moment .arrow {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.low + .moment {
+  margin-top: 4px;
+}
+
+.view h2 {
+  font-size: 19px;
+  line-height: 1.25;
+  margin: 0;
+}
+.view p {
+  min-height: 2.8em; /* two lines, so the views line up */
+  margin: 2px 0 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--soft);
+  text-wrap: balance;
+}
+.chart {
+  position: relative;
+  flex: 0 0 340px;
+}
+.chart.low {
+  flex: 0 0 122px;
+  margin-top: 6px;
+}
+.chart canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+.view:last-child .chart {
+  flex-basis: 440px;
+}
+#timeline {
+  cursor: pointer;
+}
+#rows,
+#average {
+  cursor: crosshair;
+}
+#average {
+  touch-action: pan-y; /* so a finger can drag the box */
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: -6px;
+  font-size: 14px;
+}
+.foot strong {
+  font-size: 19px;
+}
+.foot .toggle {
+  font-size: 14px;
+  line-height: 1.25;
+}
+.foot .good {
+  color: var(--good);
+}
+.why {
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--blue);
+  font:
+    14px system-ui,
+    sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.round {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.round:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+@media (max-width: 859px) {
+  /* The slider stays in sight while the views scroll by. */
+  .lab {
+    grid-template-columns: 124px minmax(0, 1fr);
   }
-  .stage {
-    min-height: 410px;
+  .year {
+    grid-row: 1 / span 3;
+    position: sticky;
+    top: calc(var(--nav) + 6px);
+    align-self: start;
+    height: calc(100svh - var(--nav) - 12px);
+    max-height: 720px;
+  }
+  .lab > .year,
+  .lab > .year + .view {
+    border-top: 0;
+  }
+  .view {
+    border-left: 1px solid var(--line);
+  }
+}
+@media (min-width: 860px) {
+  .lab {
+    grid-template: minmax(0, 1fr) / 132px repeat(3, minmax(0, 1fr));
+    height: clamp(520px, 100svh - 192px, 720px);
+  }
+  .lab > * {
+    min-height: 0;
+    border-top: 0;
+  }
+  .lab > * + * {
+    border-left: 1px solid var(--line);
+  }
+  .view .chart:not(.low) {
+    flex: 1 1 0;
+  }
+}
+
+@media (min-width: 1200px) {
+  .lab {
+    height: clamp(520px, 100svh - 204px, 860px);
   }
 }
 
@@ -345,88 +626,19 @@ canvas {
   margin-top: 16px;
 }
 
-/* ---------- Finding tool ---------- */
-.tool {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  overflow: hidden;
-}
-.dials {
-  display: grid;
-  gap: 18px 32px;
-  padding: 22px 24px 8px;
-}
-.dial .soft {
-  font-size: 15px;
-}
-.dial strong {
-  display: block;
-  font-size: 34px;
-  line-height: 1.15;
-}
-.nudges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-.score {
-  text-align: left;
-  background: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 12px 16px;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  transition: border-color 0.2s;
-}
-.score:hover {
-  border-color: rgba(200, 215, 240, 0.5);
-}
-.score .top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.score strong {
-  font-size: 34px;
-  line-height: 1.15;
-}
-.score.planet {
-  border-color: var(--good);
-}
-.score.planet strong {
-  color: var(--good);
-}
-.score .why {
-  font-size: 14px;
-  color: var(--blue);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.spectrum {
-  padding: 6px 24px 0;
-}
-#scores {
-  height: 180px;
-  cursor: pointer;
-}
+/* ---------- Sliders ---------- */
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   display: block;
-  width: calc(100% - 36px);
-  height: 44px;
-  margin: -6px 0 0 33px;
   background: transparent;
   cursor: pointer;
 }
+input[type="range"]:disabled {
+  cursor: default;
+}
 input[type="range"]::-webkit-slider-runnable-track {
-  height: 6px;
+  block-size: 6px;
   border-radius: 3px;
   background: rgba(150, 175, 215, 0.28);
 }
@@ -434,14 +646,14 @@ input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 22px;
   height: 22px;
-  margin-top: -8px;
+  margin-block-start: -8px;
   border-radius: 50%;
   background: var(--amber);
   border: 3px solid #1a1002;
   box-shadow: 0 0 0 2px var(--amber);
 }
 input[type="range"]::-moz-range-track {
-  height: 6px;
+  block-size: 6px;
   border-radius: 3px;
   background: rgba(150, 175, 215, 0.28);
 }
@@ -453,56 +665,10 @@ input[type="range"]::-moz-range-thumb {
   border: 3px solid #1a1002;
   box-shadow: 0 0 0 2px var(--amber);
 }
-.run {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-  align-items: center;
-  padding: 6px 24px 20px;
-}
-.evidence {
-  display: grid;
-  border-top: 1px solid var(--line);
-}
-.evidence > div {
-  padding: 20px 24px;
-  min-width: 0;
-}
-.evidence > div + div {
-  border-top: 1px solid var(--line);
-}
-#guess-system {
-  height: 360px;
-  border-radius: 14px;
-  background: #060914;
-}
-#rows {
-  height: 230px;
-  cursor: crosshair;
-}
-#average {
-  height: 130px;
-  cursor: crosshair;
-}
-.evidence p {
-  font-size: 15px;
-  color: var(--soft);
-  margin-bottom: 10px;
-}
-.evidence canvas + h3 {
-  margin-top: 16px;
-}
-@media (min-width: 760px) {
-  .dials {
-    grid-template-columns: 1.25fr 1fr;
-  }
-  .evidence {
-    grid-template-columns: 0.85fr 1fr;
-  }
-  .evidence > div + div {
-    border-top: 0;
-    border-left: 1px solid var(--line);
-  }
+#bounced {
+  width: 100%;
+  height: 44px;
+  margin: 0;
 }
 
 /* ---------- Planets ---------- */
@@ -607,6 +773,12 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /* ---------- Raw data ---------- */
+.tool {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+}
 .file {
   display: grid;
   gap: 14px 32px;
@@ -1009,6 +1181,30 @@ select {
   }
 }
 
+/* ---------- Jitter ---------- */
+.jitter {
+  display: grid;
+  gap: 20px 44px;
+  align-items: center;
+  margin-top: 44px;
+}
+.jitter p {
+  color: var(--soft);
+  font-size: 16px;
+}
+.jitter p + p {
+  margin-top: 10px;
+}
+#pile {
+  height: 220px;
+  cursor: crosshair;
+}
+@media (min-width: 760px) {
+  .jitter {
+    grid-template-columns: 1fr 1.2fr;
+  }
+}
+
 /* ---------- How it works ---------- */
 .how {
   display: grid;
@@ -1199,6 +1395,7 @@ footer {
     scroll-behavior: auto;
   }
   * {
+    animation: none !important;
     transition: none !important;
   }
 }

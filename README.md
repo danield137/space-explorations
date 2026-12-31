@@ -4,25 +4,32 @@ A fun project to find interesting gaps in today's database tools, using huge spa
 
 The first piece is **Planet Finder**, a website where you find the planets of a real star yourself, using NASA's own readings.
 
-![Planet c crossing its star, with the dip it makes in the star's light](site/preview.jpg)
+![Sliding to a year of 8.03 days: the dips line up, and a shadow appears in front of the star](site/preview.jpg)
 
 ## 1. Usage example
 
 ```bash
-python3 -m http.server --directory site 8700
+python3 serve.py
 ```
 
-Open <http://localhost:8700>, go to **Find** and press **Scan all 113,872 orbits**. A few seconds later it stops at 16.05 days, which is planet c. Press **Hide it and scan for the next one** to find the other three.
+Open <http://localhost:8700>. It works like a game:
+
+1. Slide the year up or down, and move your planet along the timeline. The arrows are for small steps.
+2. When the dips line up, a shadow crosses the star together with your planet, and the score turns green.
+3. Drag the sides of the box to fit the dip. The score is highest when the box is as wide as the time it takes to cross the star.
+4. Press **Lock in** to find out whether it's a planet.
+
+Stuck? Tick **Hints**, or press **Show everything**.
 
 ## 2. Setup instructions
 
-The site needs nothing but a web server and a recent browser. There's no build step. Opening `site/index.html` directly doesn't work, because browsers only load the site's code from a web server.
+The site needs nothing but a web server and a recent browser. There's no build step. Opening `site/index.html` directly doesn't work, because browsers only load the site's code from a web server. Python's own `python3 -m http.server` isn't enough either: Chrome asks for all 40 files at once, and it drops some of them. That's why there's a `serve.py`.
 
 The tests and the data scripts need [Node](https://nodejs.org) 22 or newer and [uv](https://docs.astral.sh/uv/).
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests the search, the file reader and the expected jitter |
+| `npm test` | Tests the search, the hunt for planets, the file reader and the expected jitter |
 | `uv run tests/queries.py` | Runs the SQL shown on the page in DataFusion, and checks it gives the same answers as the page |
 | `uv run pipeline/fetch.py originals` | Downloads the 37 original files from NASA (73 MB) |
 | `uv run pipeline/prepare.py originals site/data/readings.json` | Rebuilds the site's data from them |
@@ -32,15 +39,15 @@ The tests and the data scripts need [Node](https://nodejs.org) 22 or newer and [
 
 1. `pipeline/` downloads NASA's files: 719,218 two-minute readings of the star TOI-700, taken from 2018 to 2025.
 2. It removes bad readings and slow drifts, then averages each half hour. The 37,402 averages go into `site/data/readings.json`.
-3. `site/` is plain files, and everything runs in the visitor's browser. The scan scores 113,872 made-up planets against those averages, and the highest score is a planet.
+3. `site/` is plain files, and everything runs in the visitor's browser. Every guess is scored against those averages. Real planets score high, and so do some echoes of them. With hints on, the browser tries 93,070 years between 1 and 60 days by itself, each with four crossing times.
 4. The "Raw data" section reads NASA's original files live from their public archive.
 
 [Why there's no server](docs/adr/site/2026-12-30-serve-the-site-as-static-files.md) is written down separately.
 
 ## 4. Limitations
 
-- It only covers one star, and orbits from 5 to 45 days.
-- The page shows its SQL but doesn't run it. The scan itself is JavaScript.
+- It only covers one star, years from 1 to 60 days, and crossings of 1 to 4 hours. With a year that short, no planet can take longer to cross this star.
+- The page shows its SQL but doesn't run it. The search itself is JavaScript.
 - A dip that falls right where one orbit ends and the next begins gets cut in two, so it scores too low. None of these four planets are affected.
 - It needs Chrome or Edge 124, Safari 17.4, Firefox 138, or anything newer.
 - It isn't published yet. `.github/workflows/site.yml` publishes it once GitHub Pages is switched on for this repository.
