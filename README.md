@@ -9,10 +9,10 @@ The first piece is **Planet Finder**, a website where you find the planets of a 
 ## 1. Usage example
 
 ```bash
-python3 -m http.server --directory site 8000
+python3 -m http.server --directory site 8700
 ```
 
-Open <http://localhost:8000>, go to **Find** and press **Scan all 113,872 orbits**. A few seconds later it stops at 16.05 days, which is planet c. Press **Hide it and scan for the next one** to find the other three.
+Open <http://localhost:8700>, go to **Find** and press **Scan all 113,872 orbits**. A few seconds later it stops at 16.05 days, which is planet c. Press **Hide it and scan for the next one** to find the other three.
 
 ## 2. Setup instructions
 
