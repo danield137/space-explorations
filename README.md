@@ -2,17 +2,13 @@
 
 A fun project to find interesting gaps in today's database tools, using huge space datasets. The [spec](spec.md) has the full plan.
 
-The first piece is **Planet Finder**, a website where you find the planets of a real star yourself, using NASA's own readings.
+The first piece is **[Planet Finder](https://danield137.github.io/space-explorations/)**, a website where you find the planets of a real star yourself, using NASA's own readings.
 
 ![Sliding to a year of 8.03 days: the dips line up, and a shadow appears in front of the star](site/preview.jpg)
 
 ## 1. Usage example
 
-```bash
-python3 serve.py
-```
-
-Open <http://localhost:8700>. It works like a game:
+Open [Planet Finder](https://danield137.github.io/space-explorations/). It works like a game:
 
 1. Slide the year up or down, and move your planet along the timeline. The arrows are for small steps.
 2. When the dips line up, a shadow crosses the star together with your planet, and the score turns green.
@@ -22,6 +18,12 @@ Open <http://localhost:8700>. It works like a game:
 Stuck? Tick **Hints**, or press **Show everything**.
 
 ## 2. Setup instructions
+
+To run it on your own computer, start the server and open <http://localhost:8700>:
+
+```bash
+python3 serve.py
+```
 
 The site needs nothing but a web server and a recent browser. There's no build step. Opening `site/index.html` directly doesn't work, because browsers only load the site's code from a web server. Python's own `python3 -m http.server` isn't enough either: Chrome asks for all 40 files at once, and it drops some of them. That's why there's a `serve.py`.
 
@@ -41,6 +43,7 @@ The tests and the data scripts need [Node](https://nodejs.org) 22 or newer and [
 2. It removes bad readings and slow drifts, then averages each half hour. The 37,402 averages go into `site/data/readings.json`.
 3. `site/` is plain files, and everything runs in the visitor's browser. Every guess is scored against those averages. Real planets score high, and so do some echoes of them. With hints on, the browser tries 93,070 years between 1 and 60 days by itself, each with four crossing times.
 4. The "Raw data" section reads NASA's original files live from their public archive.
+5. Every push to `main` runs the tests, then publishes `site/` with GitHub Pages.
 
 [Why there's no server](docs/adr/site/2026-12-30-serve-the-site-as-static-files.md) is written down separately.
 
@@ -50,4 +53,3 @@ The tests and the data scripts need [Node](https://nodejs.org) 22 or newer and [
 - The page shows its SQL but doesn't run it. The search itself is JavaScript.
 - A dip that falls right where one orbit ends and the next begins gets cut in two, so it scores too low. None of these four planets are affected.
 - It needs Chrome or Edge 124, Safari 17.4, Firefox 138, or anything newer.
-- It isn't published yet. `.github/workflows/site.yml` publishes it once GitHub Pages is switched on for this repository.
