@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["datafusion==56.0.0", "numpy==2.3.3", "pyarrow==21.0.0"]
+# dependencies = ["datafusion==56.0.0", "numpy==2.6.0", "pyarrow==27.0.0"]
 # ///
 from __future__ import annotations
 

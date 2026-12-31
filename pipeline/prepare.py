@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["astropy==7.1.0", "numpy==2.3.3", "scipy==1.16.2"]
+# dependencies = ["astropy==8.0.3", "numpy==2.6.0", "scipy==1.18.1"]
 # ///
 from __future__ import annotations
 
