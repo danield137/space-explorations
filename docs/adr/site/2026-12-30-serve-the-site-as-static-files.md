@@ -28,7 +28,7 @@ Planet Finder started as a sketch: one HTML file with its data inside, made by a
 
 ## 4. Decision Outcome
 
-Chosen option: "Static files, with the search running in the browser", because it's free to host, has no server to look after, and still runs a full scan in about 3 seconds.
+Chosen option: "Static files, with the search running in the browser", because it's free to host, has no server to look after, and still runs a full scan in about 4 seconds.
 
 ### 4.1 Before and After
 
