@@ -41,14 +41,18 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
         id: pages
-      - name: Fill in the version and the full address of the preview image
+      - name: Fill in the version, the full address of the preview image and the visit counter
         env:
           ADDRESS: ${{ steps.pages.outputs.base_url }}
+          # The token isn't a secret, because every visitor's browser gets it.
+          COUNTER: >-
+            <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "ac8e74925e3544cdb6f039d328391537"}'></script>
         run: |
           version=$(TZ=UTC git show -s --format=%cd --date=format-local:%Y%m%d_%H%M)
-          sed -i "s|<span id=\"version\">local</span>|$version|; s|content=\"preview.jpg\"|content=\"$ADDRESS/preview.jpg\"|" site/index.html
+          sed -i "s|<span id=\"version\">local</span>|$version|; s|content=\"preview.jpg\"|content=\"$ADDRESS/preview.jpg\"|; s|^</body>|$COUNTER\n</body>|" site/index.html
           grep -q "Version $version" site/index.html
           grep -q "$ADDRESS/preview.jpg" site/index.html
+          grep -qF "$COUNTER" site/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

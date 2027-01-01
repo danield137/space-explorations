@@ -43,7 +43,7 @@ The tests and the data scripts need [Node](https://nodejs.org) 22 or newer and [
 2. It removes bad readings and slow drifts, then averages each half hour. The 37,402 averages go into `site/data/readings.json`.
 3. `site/` is plain files, and everything runs in the visitor's browser. Every guess is scored against those averages. Real planets score high, and so do some echoes of them. With hints on, the browser tries 93,070 years between 1 and 60 days by itself, each with four crossing times.
 4. The "Raw data" section reads NASA's original files live from their public archive.
-5. Every push to `main` runs the tests, then publishes `site/` with GitHub Pages.
+5. Every push to `main` runs the tests, then publishes `site/` with GitHub Pages. That also adds Cloudflare's visit counter, so copies on your own computer aren't counted.
 
 [Why there's no server](docs/adr/site/2026-12-30-serve-the-site-as-static-files.md) is written down separately.
 
