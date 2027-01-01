@@ -53,3 +53,7 @@ The tests and the data scripts need [Node](https://nodejs.org) 22 or newer and [
 - The page shows its SQL but doesn't run it. The search itself is JavaScript.
 - A dip that falls right where one orbit ends and the next begins gets cut in two, so it scores too low. None of these four planets are affected.
 - It needs Chrome or Edge 124, Safari 17.4, Firefox 138, or anything newer.
+
+## 5. License
+
+[MIT](LICENSE). The Exo font in `site/fonts/` keeps its own license, the [SIL Open Font License](site/fonts/OFL.txt). The readings are made from NASA's public TESS data.
